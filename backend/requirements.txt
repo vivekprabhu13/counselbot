@@ -1,0 +1,16 @@
+docling
+docling-hierarchical-pdf
+transformers
+sentence-transformers
+qdrant-client
+fastembed
+langchain
+langchain-classic
+langchain-community
+langchain-groq
+langchain-qdrant
+langchain-huggingface
+fastapi
+uvicorn
+python-dotenv
+pyjwt

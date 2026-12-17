@@ -1,0 +1,11 @@
+.venv/
+.env
+__pycache__/
+node_modules/
+.next/
+qdrant_data/
+data/
+*.zip
+docs/Session-*/
+docs/*.pdf
+docs/Assignment_*.md
