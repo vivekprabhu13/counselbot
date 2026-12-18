@@ -118,6 +118,15 @@ TOPIC_KEYWORDS = {
     "compliance": ("insider trading", "bribery", "dpdp"),
     "ip": ("trademark", "patent"),
 }
+
+def restricted_topic(question: str, role: str) -> str | None:
+    """A collection the question clearly asks about that this role can never use."""
+    text = question.lower()
+    for name, keywords in TOPIC_KEYWORDS.items():
+        if name not in ROLE_COLLECTIONS[role] and any(word in text for word in keywords):
+            return name
+    return None
+
 def classify(question: str) -> tuple[str, str]:
     reply = (ROUTER_PROMPT | get_router_llm()).invoke({"question": question}).content
     words = reply.lower().replace(",", " ").split()
@@ -211,6 +220,7 @@ def chat(body: ChatRequest, user: dict = Depends(current_user)):
     # outside the role's collections, say so. Matter walls are not mentioned:
     # inside an allowed collection they look like "nothing found".
     result = answer_question(body.question, role, matters)
-    if result["access_status"] != "ok" and topic not in ROLE_COLLECTIONS[role]:
-        return role_restricted(role, f"{topic} documents", "hybrid_rag")
+    blocked = restricted_topic(body.question, role)
+    if result["access_status"] != "ok" and blocked:
+        return role_restricted(role, f"{blocked} documents", "hybrid_rag")
     return result
