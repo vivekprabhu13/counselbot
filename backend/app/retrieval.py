@@ -8,6 +8,8 @@ from langchain_huggingface import HuggingFaceEmbeddings
 from langchain_qdrant import FastEmbedSparse, QdrantVectorStore, RetrievalMode
 from qdrant_client.models import FieldCondition, Filter, MatchAny, MatchValue
 
+from langchain_community.cross_encoders import HuggingFaceCrossEncoder
+
 # ---------------------------------------------------------------------------
 # Settings. These must match what ingest.py used, or searches will fail.
 # ---------------------------------------------------------------------------
@@ -16,6 +18,11 @@ load_dotenv(ROOT / ".env")
 QDRANT_PATH = ROOT / os.environ.get("QDRANT_PATH", "qdrant_data")
 COLLECTION_NAME = "counselbot"
 EMBED_MODEL = "BAAI/bge-small-en-v1.5"
+
+RERANK_MODEL = "cross-encoder/ms-marco-MiniLM-L-6-v2"
+CANDIDATES = 10     # how many chunks hybrid search fetches
+TOP_N = 3           # how many survive reranking and reach the LLM
+MIN_SCORE = -6.0     # chunks scoring below this count as "not relevant"
 
 # ---------------------------------------------------------------------------
 # Layer 1 of the access model: which document collections each role may use.
@@ -95,6 +102,34 @@ def get_store() -> QdrantVectorStore:
 def retrieve(question: str, role: str, matters: list[str], k: int = 10) -> list[Document]:
     access_filter = build_access_filter(role, matters)
     return get_store().similarity_search(question, k=k, filter=access_filter)
+
+# ---------------------------------------------------------------------------
+# Cross-encoder reranker. Also loaded once and reused.
+# ---------------------------------------------------------------------------
+@lru_cache(maxsize=1)
+def get_cross_encoder() -> HuggingFaceCrossEncoder:
+    return HuggingFaceCrossEncoder(model_name=RERANK_MODEL)
+
+
+# ---------------------------------------------------------------------------
+# Rerank: the cross-encoder reads the question and each chunk TOGETHER and
+# gives a relevance score. Returns [(doc, score), ...] with the best first.
+# ---------------------------------------------------------------------------
+def rerank(question: str, docs: list[Document], top_n: int = TOP_N) -> list[tuple[Document, float]]:
+    if not docs:                                    # the filter may leave nothing
+        return []
+    pairs = [[question, d.page_content] for d in docs]
+    scores = get_cross_encoder().score(pairs)
+    ranked = sorted(zip(docs, scores), key=lambda p: p[1], reverse=True)
+    return [(d, float(s)) for d, s in ranked[:top_n]]
+
+
+# ---------------------------------------------------------------------------
+# The full pipeline for one user: filtered hybrid search (10), then rerank (3).
+# ---------------------------------------------------------------------------
+def retrieve_and_rerank(question: str, role: str, matters: list[str]) -> list[tuple[Document, float]]:
+    candidates = retrieve(question, role, matters, k=CANDIDATES)
+    return rerank(question, candidates)
 
 
 # ---------------------------------------------------------------------------
