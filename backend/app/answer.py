@@ -1,3 +1,4 @@
+import os
 from functools import lru_cache
 
 from langchain_core.documents import Document
@@ -10,7 +11,8 @@ from app.retrieval import MIN_SCORE, retrieve_and_rerank
 # ---------------------------------------------------------------------------
 # Settings
 # ---------------------------------------------------------------------------
-GROQ_MODEL = "openai/gpt-oss-20b"
+#GROQ_MODEL = "openai/gpt-oss-20b"
+GROQ_MODEL = os.getenv("GROQ_MODEL", "openai/gpt-oss-20b")
 NOT_FOUND = "NOT_FOUND"      # the word the LLM replies with when context is no help
 NO_RESULTS_MESSAGE = (
     "I couldn't find anything relevant in the documents you are authorised to access."

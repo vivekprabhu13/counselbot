@@ -1,3 +1,4 @@
+import os
 import re
 import sqlite3
 from datetime import date
@@ -14,7 +15,8 @@ from langchain_groq import ChatGroq
 ROOT = Path(__file__).resolve().parents[2]
 load_dotenv(ROOT / ".env")
 DB_PATH = ROOT / "data" / "veridian_legal_dataset" / "veridian_legal.db"
-GROQ_MODEL = "openai/gpt-oss-20b"
+#GROQ_MODEL = "openai/gpt-oss-20b"
+GROQ_MODEL = os.getenv("GROQ_MODEL", "openai/gpt-oss-20b")
 MAX_ROWS = 100                       # most result rows we pass back to the LLM
 NOT_AVAILABLE = "NOT_AVAILABLE"      # question needs a table this user can't query
 FAILED_MESSAGE = "I couldn't work that out from the database. Please rephrase the question."
