@@ -165,11 +165,9 @@ def sql_rag_chain(question: str, allowed_matters: list[str], tables=("contracts_
 
         # 2. clean, check, execute
         sql = clean_sql(raw)
-        print(f"[debug] SQL: {sql}")
         try:
             columns, rows = run_select(db, sql)
         except (ValueError, sqlite3.Error) as error:
-            print(f"[debug] rejected: {error}")
             return FAILED_MESSAGE
 
         # 3. result -> answer

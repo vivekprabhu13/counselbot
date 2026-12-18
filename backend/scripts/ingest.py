@@ -21,7 +21,7 @@ QDRANT_PATH = ROOT / os.environ.get("QDRANT_PATH", "qdrant_data")
 COLLECTION_NAME = "counselbot"
 
 EMBED_MODEL = "BAAI/bge-small-en-v1.5"
-MAX_TOKENS = 480                                    # MiniLM's limit
+MAX_TOKENS = 480                                    # headroom under BGE's 512
 LIMIT = None                                        # set to 2 or 3 while testing
 
 
