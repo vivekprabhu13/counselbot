@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { login } from "@/lib/api";
 
 // Demo accounts for one-click login. These are labels only: the real role and
@@ -19,7 +18,7 @@ const DEMO_USERS = [
 const DEMO_PASSWORD = "demo@123";
 
 export default function LoginPage() {
-  const router = useRouter();
+
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -28,10 +27,11 @@ export default function LoginPage() {
     setError("");
     try {
       await login(username, DEMO_PASSWORD);
-      router.push("/chat");
+      window.location.assign("/chat");   // every login starts a fresh chat
     } catch (e) {
       setError(e instanceof Error ? e.message : "Login failed.");
-      setBusy(false);
+    } finally {
+      setBusy(false);   // always re-enable, after success or failure
     }
   }
 

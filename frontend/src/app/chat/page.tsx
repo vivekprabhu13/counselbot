@@ -93,7 +93,7 @@ export default function ChatPage() {
 
     function signOut() {
         logout();
-        router.replace("/");
+        window.location.replace("/");   // full reload: no chat survives
     }
 
     // On load: no valid token means back to the login screen.
