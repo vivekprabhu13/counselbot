@@ -111,12 +111,23 @@ def get_router_llm() -> ChatGroq:
     return ChatGroq(model=os.getenv("GROQ_MODEL", "openai/gpt-oss-20b"), temperature=0, max_retries=2)
     #return ChatGroq(model="openai/gpt-oss-20b", temperature=0, max_retries=2)
 
-
+# Clear-cut words decide the topic in code; the LLM decides only the rest.
+# Only general legal terms here, never matter codenames.
+TOPIC_KEYWORDS = {
+    "litigation": ("settlement", "court", "arbitration", "legal hold", "limitation period"),
+    "compliance": ("insider trading", "bribery", "dpdp"),
+    "ip": ("trademark", "patent"),
+}
 def classify(question: str) -> tuple[str, str]:
     reply = (ROUTER_PROMPT | get_router_llm()).invoke({"question": question}).content
     words = reply.lower().replace(",", " ").split()
     route = "sql" if "sql" in words else "documents"
     topic = next((w for w in words if w in ROLE_COLLECTIONS["general_counsel"]), "general")
+    text = question.lower()
+    for name, keywords in TOPIC_KEYWORDS.items():
+        if any(word in text for word in keywords):
+            topic = name
+            break
     return route, topic
 
 
